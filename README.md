@@ -14,9 +14,11 @@ Python 3.12+ gerekir.
 | `hour`, `minute` | Doğum saati; bilinmiyorsa `null` |
 | `lat`, `lng`, `tz` | Konum ve IANA saat dilimi |
 | `name`, `country` | Çizimde görünen yer adı ve ülke kodu |
-| `mode` | `natal` (varsayılan), `basic` veya `transit` |
+| `mode` | `natal` (varsayılan), `basic`, `transit` veya `solar` |
+| `config` | İsteğe bağlı: `houses` (`P`, `W`, `K`...), `zodiac` (`Tropical`, `Sidereal`), `sidereal` (`LAHIRI`...), `node` (`True`, `Mean`) |
+| `return` | `solar` için: `year`, `name`, `country`, `lat`, `lng`, `tz` |
 
-Çıktıda gezegen konumları (`points`), açılar (`aspects`), element dağılımı (`elements`) ve SVG çizimleri (`svg`, `wheel`) bulunur. Hata olursa `error` alanı döner.
+Çıktıda gezegen konumları (`points`), ev başlangıçları (`houses`), açılar (`aspects`), element dağılımı (`elements`) ve SVG çizimleri (`svg`, `wheel`) bulunur. `solar` çıktısında dönüş anı (`local`, `utc`), her noktanın doğum haritasındaki evi (`natal_house`) ve iki haritanın birlikte çizimi (`both`) de vardır. Hata olursa `error` alanı döner.
 
 ## Lisans
 AGPL-3.0-only, bkz. [LICENSE](LICENSE). Kerykeion ve libephemeris: © Giacomo Battaglia, AGPL-3.0.
