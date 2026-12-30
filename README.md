@@ -14,11 +14,14 @@ Python 3.12+ gerekir.
 | `hour`, `minute` | Doğum saati; bilinmiyorsa `null` |
 | `lat`, `lng`, `tz` | Konum ve IANA saat dilimi |
 | `name`, `country` | Çizimde görünen yer adı ve ülke kodu |
-| `mode` | `natal` (varsayılan), `basic`, `transit` veya `solar` |
+| `mode` | `natal` (varsayılan), `basic`, `transit`, `solar` veya `calendar` |
 | `config` | İsteğe bağlı: `houses` (`P`, `W`, `K`...), `zodiac` (`Tropical`, `Sidereal`), `sidereal` (`LAHIRI`...), `node` (`True`, `Mean`) |
+| `start`, `days` | `calendar` için: başlangıç tarihi (YYYY-AA-GG) ve gün sayısı |
 | `return` | `solar` için: `year`, `name`, `country`, `lat`, `lng`, `tz` |
 
 Çıktıda gezegen konumları (`points`), ev başlangıçları (`houses`), açılar (`aspects`), element dağılımı (`elements`) ve SVG çizimleri (`svg`, `wheel`) bulunur. `solar` çıktısında dönüş anı (`local`, `utc`), her noktanın doğum haritasındaki evi (`natal_house`) ve iki haritanın birlikte çizimi (`both`) de vardır. Hata olursa `error` alanı döner.
+
+`calendar` çıktısı (`events`), gökyüzündeki gezegenlerin doğum haritasına yaptığı beş ana açıyı listeler: 1 derecelik pay içinde kalınan süre (`from`, `to`), bütün kesinleşme anları (`exact`) veya kesinleşmiyorsa en yakın an (`closest`). Ay dahil değildir.
 
 ## Lisans
 AGPL-3.0-only, bkz. [LICENSE](LICENSE). Kerykeion ve libephemeris: © Giacomo Battaglia, AGPL-3.0.

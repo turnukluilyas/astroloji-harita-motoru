@@ -7,7 +7,7 @@ import json
 import sys
 from datetime import date, datetime, timedelta, timezone
 
-from kerykeion import AstrologicalSubjectFactory, ChartDataFactory, ChartDrawer, PlanetaryReturnFactory
+from kerykeion import AstrologicalSubjectFactory, ChartDataFactory, ChartDrawer, EphemerisDataFactory, PlanetaryReturnFactory
 from kerykeion.settings.config_constants import DEFAULT_ACTIVE_POINTS
 
 SIGNS = ["Ari", "Tau", "Gem", "Can", "Leo", "Vir", "Lib", "Sco", "Sag", "Cap", "Aqu", "Pis"]
@@ -97,6 +97,107 @@ def solar(b, s, names):
             "both": draw(ChartDataFactory.create_return_chart_data(s, t))}
 
 
+TARGETS = [("conjunction", 0), ("sextile", 60), ("square", 90), ("trine", 120), ("opposition", 180),
+           ("trine", 240), ("square", 270), ("sextile", 300)]
+ORB = 1.0
+
+
+def wrap(x):
+    return (x + 180) % 360 - 180
+
+
+def curve(v, x):
+    """Günlük değerlerden dört noktalı (kübik) ara değer; v[i], i. günün değeridir."""
+    i = min(max(int(x) - 1, 0), len(v) - 4)
+    t = x - i
+    a, b, c, d = v[i:i + 4]
+    return (-a * (t - 1) * (t - 2) * (t - 3) / 6 + b * t * (t - 2) * (t - 3) / 2
+            - c * t * (t - 1) * (t - 3) / 2 + d * t * (t - 1) * (t - 2) / 6)
+
+
+def root(f, a, b):
+    fa = f(a)
+    for _ in range(40):
+        m = (a + b) / 2
+        fm = f(m)
+        if (fa < 0) == (fm < 0):
+            a, fa = m, fm
+        else:
+            b = m
+    return (a + b) / 2
+
+
+def calendar(b, s, names):
+    """Verilen dönemde gökyüzündeki gezegenlerin doğum haritasıyla yaptığı ana açılar.
+
+    Her kayıt, açının 1 derecelik pay içinde kaldığı bir süredir. Gezegen bu sürede geri gidip
+    açıyı birden çok kez kesinleştirebilir; bütün kesinleşme anları verilir.
+    """
+    pad, days = 3, b["days"]
+    zero = datetime.fromisoformat(b["start"]).replace(tzinfo=timezone.utc) - timedelta(days=pad)
+    _, kw = options(b)
+    movers = [p for p in names if p not in ANGLES and p != "Moon"]
+    kw["active_points"] = movers
+    first = zero.replace(tzinfo=None)
+    rows = EphemerisDataFactory(first, first + timedelta(days=days + 2 * pad), lat=b["lat"], lng=b["lng"],
+                                tz_str="Etc/UTC", **kw).get_ephemeris_data_as_astrological_subjects()
+    natal = {n: getattr(s, n.lower()).abs_pos for n in names}
+    table = cusps(s)
+
+    def when(x):
+        return (zero + timedelta(days=x)).isoformat(timespec="seconds")
+
+    out = []
+    for m in movers:
+        lon = [getattr(r, m.lower()).abs_pos for r in rows]
+        for i in range(1, len(lon)):
+            lon[i] = lon[i - 1] + wrap(lon[i] - lon[i - 1])
+        for n, base in natal.items():
+            for kind, angle in TARGETS:
+                turn = round((sum(lon) / len(lon) - base - angle) / 360)
+                for k in (turn - 1, turn, turn + 1):
+                    d = [x - base - angle - 360 * k for x in lon]
+                    if min(d) > ORB or max(d) < -ORB:
+                        continue
+                    out += windows(d, pad, days, lambda e: {"planet": m, "type": kind, "natal": n, **e},
+                                   when, lambda x: house_of(curve(lon, x) % 360, table), lambda x: curve(lon, x + .01) < curve(lon, x - .01))
+    out.sort(key=lambda e: (e["exact"][0]["at"] if e["exact"] else e["closest"]["at"]))
+    return {"events": out}
+
+
+def windows(d, pad, days, make, when, house, back):
+    """Açının pay içinde kaldığı süreleri ve içlerindeki kesinleşme anlarını bulur."""
+    lo, hi, step = float(pad), float(pad + days), 0.25
+    xs = [lo + i * step for i in range(int(round((hi - lo) / step)) + 1)]
+    ys = [curve(d, x) for x in xs]
+    found, cur = [], None
+    for i, (x, y) in enumerate(zip(xs, ys)):
+        inside = abs(y) <= ORB
+        if inside and cur is None:
+            edge = None if i == 0 else root(lambda t: abs(curve(d, t)) - ORB, xs[i - 1], x)
+            cur = {"from": edge, "to": None, "hits": [], "best": (abs(y), x)}
+        if cur is not None and i and (ys[i - 1] < 0) != (y < 0) and abs(ys[i - 1]) <= 2 * ORB:
+            cur["hits"].append(root(lambda t: curve(d, t), xs[i - 1], x))
+        if inside:
+            cur["best"] = min(cur["best"], (abs(y), x))
+        elif cur is not None:
+            cur["to"] = root(lambda t: abs(curve(d, t)) - ORB, xs[i - 1], x)
+            found.append(cur)
+            cur = None
+    if cur is not None:
+        found.append(cur)
+
+    def mark(x):
+        return {"at": when(x), "retro": bool(back(x)), "house": house(x)}
+
+    return [make({"from": when(w["from"]) if w["from"] is not None else None,
+                  "to": when(w["to"]) if w["to"] is not None else None,
+                  "exact": [mark(x) for x in w["hits"]],
+                  "closest": None if w["hits"] else {**mark(w["best"][1]), "orb": round(w["best"][0], 2),
+                                                        "edge": "start" if w["best"][1] == lo else "end" if w["best"][1] == xs[-1] else None}})
+            for w in found]
+
+
 def draw(data, wheel=False):
     d = ChartDrawer(data, theme="dark", chart_language="TR", transparent_background=True, custom_title=" ")
     make = d.generate_wheel_only_svg_string if wheel else d.generate_svg_string
@@ -125,6 +226,10 @@ def main():
         if not known:
             return {"error": "time"}
         return {**solar(b, s, names), "config": config}
+    if mode == "calendar":
+        if not known:
+            return {"error": "time"}
+        return {**calendar(b, s, names), "config": config}
     out = {"known": known, "ambiguous": ambiguous, "config": config,
            "points": [point(s, n, known) for n in names]}
     if not known:
