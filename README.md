@@ -21,7 +21,7 @@ Python 3.12+ gerekir.
 
 Çıktıda gezegen konumları (`points`), ev başlangıçları (`houses`), açılar (`aspects`), element dağılımı (`elements`) ve SVG çizimleri (`svg`, `wheel`) bulunur. `solar` çıktısında dönüş anı (`local`, `utc`), her noktanın doğum haritasındaki evi (`natal_house`) ve iki haritanın birlikte çizimi (`both`) de vardır. Hata olursa `error` alanı döner.
 
-`calendar` çıktısı (`events`), gökyüzündeki gezegenlerin doğum haritasına yaptığı beş ana açıyı listeler: 1 derecelik pay içinde kalınan süre (`from`, `to`), bütün kesinleşme anları (`exact`) veya kesinleşmiyorsa en yakın an (`closest`). Ay dahil değildir.
+`calendar` çıktısı (`events`), gökyüzündeki gezegenlerin doğum haritasına yaptığı beş ana açıyı listeler: 1 derecelik pay içinde kalınan süre (`from`, `to`), bütün kesinleşme anları (`exact`) veya kesinleşmiyorsa en yakın an (`closest`; dönemin başına veya sonuna denk geliyorsa `edge`). Ay dahil değildir.
 
 ## Lisans
 AGPL-3.0-only, bkz. [LICENSE](LICENSE). Kerykeion ve libephemeris: © Giacomo Battaglia, AGPL-3.0.
